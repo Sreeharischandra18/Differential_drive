@@ -1,0 +1,129 @@
+<?xml version="1.0"?>
+<robot name="xacro_robot" xmlns:xacro="http://ros.org/wiki/xacro">
+<xacro:include filename="$(find my_robot)/urdf/four_robot.gazebo.xacro" />
+  
+  <!-- Properties -->
+  <xacro:property name="wheel_radius" value="0.1"/>
+  <xacro:property name="wheel_length" value="0.05"/>
+  <xacro:property name="wheel_mass" value="0.5"/>
+  <xacro:property name="box_length_x" value="0.6"/>
+  <xacro:property name="box_breadth_y" value="0.4"/>
+  <xacro:property name="box_height_z" value="0.2"/>
+  <xacro:property name="box_mass" value="5.0"/>
+  <xacro:property name="lidar_radius" value="0.1"/>
+  <xacro:property name="lidar_height" value="0.05"/>
+  <xacro:property name="lidar_mass" value="0.5"/>
+  
+  <!-- Calculate wheel separation for debugging -->
+  <xacro:property name="wheel_separation" value="0.45"/>
+  <xacro:property name="wheelbase" value="0.3"/>
+  
+  <!-- Materials -->
+  <material name="blue"><color rgba="0 0 1 1"/></material>
+  <material name="green"><color rgba="0 0.6 0 1"/></material>
+  <material name="black"><color rgba="0 0 0 1"/></material>
+  
+  <!-- Base Footprint -->
+  <link name="base_footprint"/>
+  
+  <!-- Base Link -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <box size="${box_length_x} ${box_breadth_y} ${box_height_z}"/>
+      </geometry>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+      <material name="blue"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${box_length_x} ${box_breadth_y} ${box_height_z}"/>
+      </geometry>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="${box_mass}"/>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+      <inertia ixx="0.0666" ixy="0.0" ixz="0.0"
+               iyy="0.18"   iyz="0.0" izz="0.23"/>
+    </inertial>
+  </link>
+  
+  <!-- Lidar -->
+  <link name="lidar">
+    <visual>
+      <geometry>
+        <cylinder radius="${lidar_radius}" length="${lidar_height}"/>
+      </geometry>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <material name="green"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="${lidar_radius}" length="${lidar_height}"/>
+      </geometry>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="${lidar_mass}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.001354" ixy="0.0" ixz="0.0"
+               iyy="0.001354" iyz="0.0" izz="0.0025"/>
+    </inertial>
+  </link>
+  
+  <!-- Wheel Macro -->
+  <xacro:macro name="wheel" params="name x y">
+    <link name="${name}">
+      <visual>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+        </geometry>
+        <origin xyz="0 0 0" rpy="1.57 0 0"/>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+        </geometry>
+        <origin xyz="0 0 0" rpy="1.57 0 0"/>
+      </collision>
+      <inertial>
+        <mass value="${wheel_mass}"/>
+        <origin xyz="0 0 0" rpy="1.57 0 0"/>  <!-- Fixed: match visual/collision orientation -->
+        <inertia ixx="0.002604" ixy="0.0" ixz="0.0" 
+        iyy="0.002604" iyz="0.0" izz="0.0025"/>  <!-- Fixed: corrected inertia for rotated cylinder -->
+                 
+      </inertial>
+    </link>
+    
+    <joint name="${name}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="${x} ${y} 0.05" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.1" friction="0.1"/>  <!-- Added dynamics -->
+    </joint>
+  </xacro:macro>
+  
+  <!-- Wheels with corrected positions -->
+  <xacro:wheel name="back_left_wheel" x="-0.15" y="0.225"/>   <!-- Note: positive Y for left -->
+  <xacro:wheel name="back_right_wheel" x="-0.15" y="-0.225"/> <!-- Note: negative Y for right -->
+  <xacro:wheel name="front_left_wheel" x="0.15" y="0.225"/>   <!-- Note: positive Y for left -->
+  <xacro:wheel name="front_right_wheel" x="0.15" y="-0.225"/> <!-- Note: negative Y for right -->
+  
+  <!-- Fixed Joint for base_footprint -->
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.1" rpy="0 0 0"/>
+  </joint>
+  
+  <!-- Lidar Joint -->
+  <joint name="base_lidar_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="lidar"/>
+    <origin xyz="0 0 0.225" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+</robot>

@@ -1,0 +1,176 @@
+<?xml version="1.0"?>
+<robot name="line_following_robot" xmlns:xacro="http://ros.org/wiki/xacro">
+  <!-- Include Gazebo plugins -->
+  <xacro:include filename="$(find my_robot)/urdf/four_robot_with_camera.gazebo.xacro" />
+  
+  <!-- Properties -->
+  <xacro:property name="wheel_radius" value="0.1"/>
+  <xacro:property name="wheel_length" value="0.05"/>
+  <xacro:property name="wheel_mass" value="0.5"/>
+  <xacro:property name="box_length_x" value="0.6"/>
+  <xacro:property name="box_breadth_y" value="0.4"/>
+  <xacro:property name="box_height_z" value="0.2"/>
+  <xacro:property name="box_mass" value="5.0"/>
+  <xacro:property name="lidar_radius" value="0.1"/>
+  <xacro:property name="lidar_height" value="0.05"/>
+  <xacro:property name="lidar_mass" value="0.5"/>
+  
+  <!-- Camera properties -->
+  <xacro:property name="camera_length" value="0.06"/>
+  <xacro:property name="camera_width" value="0.04"/>
+  <xacro:property name="camera_height" value="0.04"/>
+  <xacro:property name="camera_mass" value="0.1"/>
+  
+  <!-- Materials -->
+  <material name="blue"><color rgba="0.2 0.2 0.8 1"/></material>
+  <material name="green"><color rgba="0 0.8 0 1"/></material>
+  <material name="black"><color rgba="0.1 0.1 0.1 1"/></material>
+  <material name="red"><color rgba="0.8 0.2 0.2 1"/></material>
+  <material name="white"><color rgba="0.9 0.9 0.9 1"/></material>
+  
+  <!-- Base Footprint -->
+  <link name="base_footprint">
+    <inertial>
+      <mass value="0.001"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="0.001" ixy="0.0" ixz="0.0"
+               iyy="0.001" iyz="0.0" izz="0.001"/>
+    </inertial>
+  </link>
+  
+  <!-- Base Link -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <box size="${box_length_x} ${box_breadth_y} ${box_height_z}"/>
+      </geometry>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+      <material name="blue"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${box_length_x} ${box_breadth_y} ${box_height_z}"/>
+      </geometry>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="${box_mass}"/>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+      <inertia ixx="0.0666" ixy="0.0" ixz="0.0"
+               iyy="0.18"   iyz="0.0" izz="0.23"/>
+    </inertial>
+  </link>
+  
+  <!-- FIXED: Camera Link - Properly positioned for ground line detection -->
+  <link name="camera_link">
+    <visual>
+      <geometry>
+        <box size="${camera_length} ${camera_width} ${camera_height}"/>
+      </geometry>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <material name="red"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="${camera_length} ${camera_width} ${camera_height}"/>
+      </geometry>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="${camera_mass}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.0001" ixy="0.0" ixz="0.0"
+               iyy="0.0001" iyz="0.0" izz="0.0001"/>
+    </inertial>
+  </link>
+  
+  <!-- Lidar Link -->
+  <link name="lidar">
+    <visual>
+      <geometry>
+        <cylinder radius="${lidar_radius}" length="${lidar_height}"/>
+      </geometry>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <material name="green"/>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="${lidar_radius}" length="${lidar_height}"/>
+      </geometry>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </collision>
+    <inertial>
+      <mass value="${lidar_mass}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.001354" ixy="0.0" ixz="0.0"
+               iyy="0.001354" iyz="0.0" izz="0.0025"/>
+    </inertial>
+  </link>
+  
+  <!-- Wheel Macro -->
+  <xacro:macro name="wheel" params="name x y">
+    <link name="${name}">
+      <visual>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+        </geometry>
+        <origin xyz="0 0 0" rpy="1.57 0 0"/>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_length}"/>
+        </geometry>
+        <origin xyz="0 0 0" rpy="1.57 0 0"/>
+      </collision>
+      <inertial>
+        <mass value="${wheel_mass}"/>
+        <origin xyz="0 0 0" rpy="1.57 0 0"/>
+        <inertia ixx="0.002604" ixy="0.0" ixz="0.0" 
+        iyy="0.002604" iyz="0.0" izz="0.0025"/>
+      </inertial>
+    </link>
+    
+    <joint name="${name}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="${x} ${y} 0.05" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.2" friction="0.1"/>
+      <limit effort="10" velocity="10"/>
+    </joint>
+  </xacro:macro>
+  
+  <!-- Create wheels -->
+  <xacro:wheel name="back_left_wheel" x="-0.15" y="0.225"/>
+  <xacro:wheel name="back_right_wheel" x="-0.15" y="-0.225"/>
+  <xacro:wheel name="front_left_wheel" x="0.15" y="0.225"/>
+  <xacro:wheel name="front_right_wheel" x="0.15" y="-0.225"/>
+  
+  <!-- Joints -->
+  
+  <!-- Base footprint to base_link -->
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.1" rpy="0 0 0"/>
+  </joint>
+  
+  <!-- FIXED: Camera joint - Positioned to look down at the ground ahead -->
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <!-- Position camera at front of robot, looking down at ground -->
+    <origin xyz="0.25 0 0.12" rpy="0 0.6 0"/>  <!-- Forward, centered, looking down 35 degrees -->
+  </joint>
+  
+  <!-- Lidar joint -->
+  <joint name="base_lidar_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="lidar"/>
+    <origin xyz="0 0 0.225" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <dynamics damping="0.1"/>
+  </joint>
+  
+</robot>
